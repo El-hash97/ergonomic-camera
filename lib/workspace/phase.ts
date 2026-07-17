@@ -23,7 +23,7 @@ export class PhaseTracker {
   private streak = 0;
 
   constructor(holdFrames = 3) {
-    this.holdFrames = holdFrames;
+    this.holdFrames = Math.max(1, holdFrames);
   }
 
   update(zone: ZoneKind | null): Phase {

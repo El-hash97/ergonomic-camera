@@ -8,6 +8,9 @@ export class ErgoDB extends Dexie {
 
   constructor() {
     super('ergonomi_assessment_db');
+    // Mulai dari version 2: nama database sama dengan app vanilla-JS lama
+    // (yang pakai IndexedDB mentah di versi 1 dengan skema berbeda), agar
+    // Dexie tidak mencoba merekonsiliasi skema lama yang tidak kompatibel.
     this.version(2).stores({
       assessments: '++id, operatorId, timestamp, riskLevel',
     });

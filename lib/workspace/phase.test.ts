@@ -27,4 +27,10 @@ describe('PhaseTracker histeresis', () => {
     expect(t.update('part_bin')).toBe('idle');
     expect(t.update('part_bin')).toBe('picking_part');
   });
+
+  it('memperlakukan holdFrames non-positif sebagai 1 (tidak mematikan histeresis)', () => {
+    const t = new PhaseTracker(0);
+    expect(t.holdFrames).toBe(1);
+    expect(t.update('part_bin')).toBe('picking_part');
+  });
 });
