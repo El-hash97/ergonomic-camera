@@ -77,11 +77,21 @@ lib/ergonomics/
 lib/pose/
   detector.ts     — wrapper MoveNet
   geometry.ts     — fungsi murni: keypoint → sudut & jarak
-  compute.ts      — pose → nilai parameter
+lib/workspace/
+  calibration.ts  — fungsi murni: dua titik + panjang nyata → rasio pixel/cm
+  zones.ts        — fungsi murni: definisi zona, uji tangan-di-dalam-zona
+  phase.ts        — fungsi murni: pose + zona → fase kerja (idle/ambil-benda/rakit/ambil-tool)
+lib/ergonomics/
+  compute.ts      — pose + zona + fase + kalibrasi → nilai 13 parameter
 lib/db/           — skema Dexie + repository
 lib/export/       — csv.ts, pdf.ts
-app/              — routing: /, /setup, /assessment, /results/[id], /history, /calibration, /settings
+app/              — routing: /, /setup, /calibration, /zones, /assessment,
+                    /results/[id], /history, /settings
 ```
+
+`compute.ts` pindah ke `lib/ergonomics/` karena ia menerjemahkan geometri
+menjadi parameter ergonomi — ia perlu tahu soal H1/H2/F1, sedangkan `lib/pose/`
+tidak boleh tahu apa-apa soal ergonomi.
 
 `scoring.ts` dan `geometry.ts` murni tanpa dependensi — bisa diuji tanpa kamera
 dan tanpa browser. Logika penilaian adalah bagian yang paling tidak boleh salah,
@@ -125,37 +135,117 @@ tervalidasi terhadap standar mana pun.
 
 Tidak ada `Math.random()` di mana pun.
 
-Ketujuh belas parameter terpetakan seluruhnya — tidak ada yang tertinggal:
+### Mengapa zona wajib ada
+
+Perhatikan nama parameternya: H1 "Jarak Pengambilan **Benda Kerja**", H4 "Jarak
+Berdiri **Untuk Merakit**", F1 "Langkah **Saat Ambil Benda**", F3 "Langkah
+**Saat Ambil Tool**". Semuanya menyebut **objek** ("benda kerja", "tool") atau
+**fase kerja** ("saat ambil", "untuk merakit").
+
+Kamera hanya melihat tubuh operator. Ia tidak tahu di mana bin part, tidak tahu
+yang mana tool, tidak tahu kapan operator mengambil versus merakit. **Tanpa
+informasi itu, hanya B1 dan B2 yang murni terhitung dari pose — 2 dari 17.**
+
+Penandaan zona menutup tepat celah itu. Zona memberi tahu **di mana**;
+kedekatan tangan ke zona memberi tahu **kapan**. Karena itu zona dan kalibrasi
+adalah inti produk ini, bukan pekerjaan tunda.
+
+### Pemetaan akhir
+
+Ketujuh belas parameter terpetakan seluruhnya:
 
 | Sumber | Jumlah | Parameter | Perlakuan |
 |--------|--------|-----------|-----------|
-| `computed` | 6 | H2, H4, B1, B2, F1, F3 | Dihitung dari pose |
-| `manual` | 9 | H1, H3, H5, H6, H7, H8, H9, E1, E2 | Diisi penilai lewat form |
-| `deferred` | 2 | F2, F4 | Ditandai "belum tersedia" |
+| `computed` | 13 | H1, H2, H4, H5, H6, H7, H8, B1, B2, F1, F2, F3, F4 | Dihitung dari pose + zona |
+| `manual` | 4 | H3, H9, E1, E2 | Diisi penilai lewat form |
 
-Alasan penurunan ke `manual`:
+B1 dan B2 tidak butuh zona — keduanya murni postur. Sebelas lainnya butuh zona
+dan kalibrasi.
 
-- **H1, H5, H6, H7, H8** — butuh tahu posisi benda kerja/tool. Kamera melihat
-  tangan operator, tapi tidak tahu mana "benda kerja" dan mana "tool". Perlu
-  object detection atau penandaan zona saat setup.
-- **H3** — butuh tahu *kapan* operator sedang menarik/mendorong. Pose saja tidak
-  membedakan mendorong dari sekadar mengangkat tangan. Versi sekarang
-  menyiasatinya dengan menyalin H2, sehingga dua parameter berbeda selalu
-  bernilai sama.
+Empat yang tetap `manual`, masing-masing dengan halangan berbeda yang tidak
+teratasi oleh zona:
+
+- **H3** — butuh deteksi fase menarik/mendorong. Pose tidak membedakan mendorong
+  dari sekadar mengangkat tangan. Versi lama menyiasatinya dengan menyalin nilai
+  H2, sehingga dua parameter berbeda selalu identik.
 - **H9** — butuh deteksi jari. MoveNet berhenti di pergelangan tangan.
 - **E1, E2** — MoveNet memberi posisi mata, bukan arah pandang. Butuh iris/gaze
   tracking (MediaPipe FaceMesh).
 
-**F1, F3 dinaikkan ke `computed`** — jumlah langkah bisa dihitung dari keypoint
-pergelangan kaki.
+Tidak ada `Math.random()` di mana pun, dan tidak ada kategori `deferred`.
 
-**F2, F4 (arah/rotasi saat mengambil)** jadi `deferred`, bukan `manual`: rotasi
-badan sebenarnya terukur dari pose (sama seperti B1), tapi keduanya menuntut
-rotasi *pada saat pengambilan* — dan tanpa tahu posisi benda/tool, momen itu
-tidak bisa ditentukan. Begitu penandaan zona ada, keduanya naik ke `computed`.
+### Formula juga belum tervalidasi
+
+Zona menjadikan ke-13 parameter itu **bisa** dihitung, tapi *rumus persisnya*
+punya masalah asal-usul yang sama seperti threshold. Contoh: H1 "Jarak
+Pengambilan Benda Kerja" — apakah diukur dari pergelangan tangan, dari bahu,
+atau dari garis tengah badan? Ke pusat zona atau ke tepi terdekatnya? Jarak
+horizontal saja atau euclidean?
+
+Pilihan berbeda menghasilkan angka berbeda, dan hanya dokumen standar yang bisa
+memutuskannya. Tanpa dokumen itu, rumus yang saya tulis adalah tebakan yang
+masuk akal — bukan kebenaran.
+
+Mitigasinya sama seperti threshold: setiap rumus di `compute.ts` mencantumkan
+asumsinya secara eksplisit dan diberi `provenance`. Selama `UNVERIFIED`, UI
+menandai skornya sebagai belum tervalidasi. Jadi penanda "belum tervalidasi" itu
+mencakup **dua** hal: angka ambangnya dan cara mengukurnya.
 
 Parameter `manual` bisa naik ke `computed` di kemudian hari dengan menambah
 MediaPipe Hands/FaceMesh. Itu proyek terpisah, di luar ruang lingkup ini.
+
+## Kalibrasi
+
+Versi lama palsu: `markerPixelSize = 300` di-hardcode ([app.js:700](app.js:700)),
+kamera menyala tapi tidak ada deteksi marker sama sekali.
+
+**Pendekatan: kalibrasi dua titik manual.** Operator menunjukkan benda berukuran
+pasti (penggaris, part berukuran diketahui), mengklik dua titik pada frame beku,
+lalu mengetik panjang aslinya dalam cm. Rasio = jarak pixel ÷ panjang cm.
+
+ArUco/OpenCV.js **ditolak**: menambah dependensi ~2 MB, bisa gagal karena
+pencahayaan pabrik, dan otomatisasi yang diberikannya tidak sepadan — kalibrasi
+hanya dilakukan sekali per penempatan kamera, bukan tiap asesmen.
+
+Rasio tersimpan bersama asesmen. **Asesmen tanpa kalibrasi tidak boleh dimulai** —
+semua nilai cm bergantung padanya. Ini gate, bukan peringatan.
+
+Batasan yang harus dinyatakan jujur di UI dan di hasil ekspor: kalibrasi ini
+berlaku pada satu bidang sejajar kamera. Gerakan mendekat/menjauh dari kamera
+menimbulkan galat perspektif yang tidak dikoreksi.
+
+## Zona kerja
+
+Setelah kalibrasi, penilai menandai zona pada frame beku dengan menggambar
+kotak, lalu memberinya label:
+
+| Zona | Dipakai oleh |
+|------|-------------|
+| `part_bin` — tempat benda kerja | H1, H2, F1, F2 |
+| `assembly` — titik rakit | H4, H5, B1, B2 |
+| `tool` — tempat tool | H6, H7, H8, F3, F4 |
+
+Zona tersimpan bersama asesmen, sehingga hasil lama tetap bisa ditafsirkan
+ketika tata letak lini berubah.
+
+## Deteksi fase kerja
+
+Fase ditentukan dari zona mana yang sedang disentuh pergelangan tangan:
+
+```ts
+type Phase = 'idle' | 'picking_part' | 'assembling' | 'picking_tool';
+```
+
+Pergelangan tangan (kiri atau kanan, mana pun yang `score`-nya memadai) di dalam
+batas zona + margin → fase sesuai zona itu. Tidak di zona mana pun → `idle`.
+
+Fase inilah yang membuat parameter berbasis peristiwa bisa dihitung: F1 (langkah
+saat ambil benda) adalah langkah yang terjadi selama fase `picking_part`; F2
+adalah rotasi badan selama fase itu. Tanpa fase, keduanya hanya "total langkah"
+dan "rotasi rata-rata" — parameter yang berbeda.
+
+Untuk mencegah fase berkedip di batas zona, transisi fase memakai histeresis:
+fase baru hanya berlaku setelah bertahan minimal 3 frame berturut-turut.
 
 ## Agregasi sesi
 
@@ -194,20 +284,24 @@ Arah: **alat kerja pabrik, bukan dashboard SaaS.**
 
 ### Termasuk
 
-Migrasi Next.js + TypeScript; redesign UI/UX 7 halaman; perbaikan temuan #1–#13;
-PDF export sungguhan; CSV export sungguhan; filter history berfungsi; halaman
-detail asesmen; settings yang benar-benar dipakai; skor maksimum dari tabel;
-titik tengah H1 dari lebar video; unit test untuk `scoring.ts`, `geometry.ts`,
-`aggregate.ts`, dan validasi urutan `thresholds.ts`.
+Migrasi Next.js + TypeScript; redesign UI/UX; perbaikan temuan #1–#13;
+**kalibrasi dua titik sungguhan**; **penandaan zona kerja**; **deteksi fase
+kerja**; 13 parameter `computed` + 4 `manual`; PDF export sungguhan; CSV export
+sungguhan; filter history berfungsi; halaman detail asesmen; settings yang
+benar-benar dipakai; skor maksimum dari tabel; titik tengah H1 dari lebar video;
+unit test untuk `scoring.ts`, `geometry.ts`, `aggregate.ts`, `calibration.ts`,
+`zones.ts`, `phase.ts`, dan validasi urutan `thresholds.ts`.
+
+Halaman bertambah dari 7 menjadi 8 — `/zones` adalah layar baru untuk menandai
+zona.
 
 ### Tidak termasuk
 
-- **Kalibrasi marker sungguhan.** Yang sekarang palsu. Deteksi marker asli perlu
-  ArUco/OpenCV.js — ruang lingkup tersendiri. Sementara: input rasio manual +
-  panduan ukur di layar, ditandai jujur sebagai kalibrasi manual.
-  **Catatan penting: tanpa kalibrasi benar, semua nilai `cm` tidak akurat.** Ini
-  harus dibereskan, tapi setelah fondasi berdiri.
-- MediaPipe Hands/FaceMesh untuk menaikkan parameter `manual` ke `computed`.
+- **Kalibrasi otomatis berbasis marker (ArUco/OpenCV.js).** Kalibrasi dua titik
+  manual sudah memadai; lihat bagian Kalibrasi.
+- **Koreksi perspektif.** Kalibrasi berlaku pada satu bidang sejajar kamera.
+- MediaPipe Hands/FaceMesh untuk menaikkan H9/E1/E2 dari `manual` ke `computed`.
+- Deteksi fase menarik/mendorong untuk menaikkan H3.
 - Backend, login, sinkronisasi lintas perangkat.
 - Perbandingan antar-asesmen, dashboard tren.
 
@@ -216,13 +310,16 @@ titik tengah H1 dari lebar video; unit test untuk `scoring.ts`, `geometry.ts`,
 | Risiko | Mitigasi |
 |--------|----------|
 | Dokumen standar tak kunjung ketemu | Threshold terisolasi + penanda "belum tervalidasi"; aplikasi tetap berguna untuk parameter `computed` |
-| Kalibrasi manual tidak akurat | Ditandai eksplisit di UI dan di hasil ekspor |
+| Galat perspektif pada kalibrasi satu bidang | Dinyatakan jujur di UI & ekspor; panduan penempatan kamera tegak lurus |
+| Penandaan zona salah → 11 parameter salah | Pratinjau zona pada frame beku; zona tersimpan bersama asesmen agar bisa diaudit |
+| Fase berkedip di batas zona | Histeresis 3 frame |
 | MoveNet gagal di kondisi cahaya pabrik | Indikator kualitas (frame terbuang) + ambang confidence |
-| Pengguna terbiasa 17 nilai otomatis | Parameter `manual` bukan kemunduran — yang otomatis sekarang adalah angka acak |
+| Pengguna terbiasa 17 nilai otomatis | 13 tetap otomatis; 4 sisanya memang tak terjangkau kamera, dan yang "otomatis" sekarang adalah angka acak |
+| Setup jadi lebih panjang (kalibrasi + zona) | Keduanya sekali per penempatan kamera, bukan tiap asesmen; tersimpan dan dipakai ulang |
 
 ## Kriteria selesai
 
-1. Ketujuh halaman berfungsi dengan routing sungguhan.
+1. Kedelapan halaman berfungsi dengan routing sungguhan.
 2. Tidak ada `Math.random()` di seluruh basis kode.
 3. Skor akhir dari agregasi sesi, bukan frame terakhir.
 4. `thresholds.ts` menolak `bands` yang tidak urut saat startup.
@@ -230,5 +327,12 @@ titik tengah H1 dari lebar video; unit test untuk `scoring.ts`, `geometry.ts`,
 6. PDF, CSV, filter, detail asesmen, settings benar-benar bekerja.
 7. Overlay skeleton sejajar tepat, termasuk saat mirror aktif.
 8. Sesi 10 menit tidak menumpuk pose tanpa batas.
-9. Parameter `manual`/`deferred` dan skor `UNVERIFIED` ditandai jelas di UI.
+9. Parameter `manual` dan skor `UNVERIFIED` ditandai jelas di UI.
 10. `npm run build` menghasilkan `out/` yang jalan tanpa server.
+11. Kalibrasi dua titik menghasilkan rasio pixel/cm yang benar; asesmen tanpa
+    kalibrasi tertolak.
+12. Zona tersimpan bersama asesmen dan tergambar ulang saat hasil dibuka.
+13. Fase kerja berubah sesuai zona yang disentuh tangan, dengan histeresis 3
+    frame.
+14. Ketigabelas parameter `computed` menghasilkan nilai dari pose + zona, bukan
+    konstanta.
