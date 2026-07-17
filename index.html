@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EPSD Sunter#2 Ergonomi Camera AI Assessment</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Home Page -->
+    <div id="homePage" class="page active">
+        <div class="container">
+            <header class="header">
+                <h1>🎥 EPSD Sunter#2 Ergonomi Camera AI Assessment</h1>
+                <p class="subtitle">Real-time Pose Detection &amp; Ergonomic Risk Analysis</p>
+            </header>
+            
+            <div class="menu-grid">
+                <button class="menu-btn primary" onclick="showPage('setupPage')">
+                    <span class="icon">▶️</span>
+                    <span class="label">START NEW ASSESSMENT</span>
+                </button>
+                <button class="menu-btn secondary" onclick="showPage('historyPage')">
+                    <span class="icon">📋</span>
+                    <span class="label">VIEW HISTORY</span>
+                </button>
+                <button class="menu-btn tertiary" onclick="showPage('calibrationPage')">
+                    <span class="icon">📏</span>
+                    <span class="label">CALIBRATION</span>
+                </button>
+                <button class="menu-btn quaternary" onclick="showPage('settingsPage')">
+                    <span class="icon">⚙️</span>
+                    <span class="label">SETTINGS</span>
+                </button>
+            </div>
+            
+            <footer class="footer">
+                <p>Version 1.0.0 | Last sync: <span id="lastSyncTime">--</span></p>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Setup Page -->
+    <div id="setupPage" class="page">
+        <div class="container">
+            <div class="page-header">
+                <button class="btn-back" onclick="showPage('homePage')">← Back</button>
+                <h2>Setup Assessment</h2>
+            </div>
+            
+            <div class="form-card">
+                <div class="form-group">
+                    <label class="form-label">Operator ID</label>
+                    <input type="text" id="operatorId" class="form-control" placeholder="e.g., OP001">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Operator Name</label>
+                    <input type="text" id="operatorName" class="form-control" placeholder="Enter name">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Department</label>
+                    <input type="text" id="department" class="form-control" placeholder="e.g., Assembly">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Task Description</label>
+                    <textarea id="taskDesc" class="form-control" rows="3" placeholder="Describe the task to be assessed"></textarea>
+                </div>
+                
+                <button class="btn btn--primary btn--full-width" onclick="startAssessment()">START RECORDING</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Calibration Page -->
+    <div id="calibrationPage" class="page">
+        <div class="container">
+            <div class="page-header">
+                <button class="btn-back" onclick="showPage('homePage')">← Back</button>
+                <h2>Camera Calibration</h2>
+            </div>
+            
+            <div class="calibration-container">
+                <div class="instructions">
+                    <p>📏 Tunjukkan penggaris atau benda dengan ukuran pasti ke kamera. Pastikan benda tersebut dengan jelas terlihat dalam frame sebelum mulai deteksi.</p>
+                </div>
+                
+                <div class="video-container">
+                    <video id="calibrationVideo" autoplay playsinline></video>
+                    <canvas id="calibrationCanvas"></canvas>
+                </div>
+                
+                <div class="form-card">
+                    <div class="form-group">
+                        <label class="form-label">Marker Size (cm)</label>
+                        <input type="number" id="markerSize" class="form-control" value="30" placeholder="30">
+                    </div>
+                    
+                    <div class="calibration-result" id="calibrationResult" style="display:none;">
+                        <p><strong>Calibration Ratio:</strong> <span id="calibrationRatio">--</span> pixel = 1 cm</p>
+                    </div>
+                    
+                    <div class="btn-group">
+                        <button class="btn btn--primary" onclick="startCalibration()">START DETECTION</button>
+                        <button class="btn btn--secondary" onclick="confirmCalibration()">CONFIRM CALIBRATION</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Assessment Page -->
+    <div id="assessmentPage" class="page">
+        <div class="assessment-layout">
+            <div class="video-section">
+                <div class="video-wrapper">
+                    <video id="assessmentVideo" autoplay playsinline></video>
+                    <canvas id="assessmentCanvas"></canvas>
+                    <div class="video-overlay">
+                        <div class="stats">
+                            <span>Frame: <span id="frameCount">0</span></span>
+                            <span>FPS: <span id="fpsDisplay">0</span></span>
+                            <span>Confidence: <span id="avgConfidence">0%</span></span>
+                        </div>
+                        <div id="alertOverlay" class="alert-overlay"></div>
+                    </div>
+                </div>
+                
+                <div class="control-bar">
+                    <div class="timer">
+                        <span class="icon">⏱️</span>
+                        <span id="timer">00:00</span>
+                    </div>
+                    <div class="control-buttons">
+                        <button class="btn btn--warning" onclick="pauseAssessment()">⏸️ PAUSE</button>
+                        <button class="btn btn--danger" onclick="stopAssessment()">⏹️ STOP</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="parameters-panel">
+                <h3>Real-time Parameters</h3>
+                <div id="parametersGrid" class="parameters-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results Page -->
+    <div id="resultsPage" class="page">
+        <div class="container">
+            <div class="page-header">
+                <h2>Assessment Results</h2>
+                <p class="result-meta">Assessment ID: <span id="resultId">--</span> | <span id="resultTimestamp">--</span></p>
+            </div>
+            
+            <div class="summary-card">
+                <div class="summary-row">
+                    <div><strong>Operator:</strong> <span id="resultOperatorId">--</span> - <span id="resultOperatorName">--</span></div>
+                    <div><strong>Department:</strong> <span id="resultDepartment">--</span></div>
+                    <div><strong>Duration:</strong> <span id="resultDuration">--</span></div>
+                </div>
+            </div>
+            
+            <div class="score-summary">
+                <div class="total-score-card">
+                    <h3>Total Score</h3>
+                    <div class="score-display">
+                        <span class="score-value" id="totalScoreValue">0</span>
+                        <span class="score-max">/16</span>
+                    </div>
+                    <div class="risk-badge" id="riskBadge">--</div>
+                </div>
+            </div>
+            
+            <div class="results-table-container">
+                <h3>Parameter Details</h3>
+                <table class="results-table">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Parameter</th>
+                            <th>Value</th>
+                            <th>Unit</th>
+                            <th>Category</th>
+                            <th>Points</th>
+                            <th>Risk</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsTableBody"></tbody>
+                </table>
+            </div>
+            
+            <div class="chart-container">
+                <h3>Performance Radar Chart</h3>
+                <canvas id="radarChart"></canvas>
+            </div>
+            
+            <div class="recommendations-card">
+                <h3>Recommended Improvements</h3>
+                <ul id="recommendationsList"></ul>
+            </div>
+            
+            <div class="action-buttons">
+                <button class="btn btn--primary" onclick="exportPDF()">📄 EXPORT PDF</button>
+                <button class="btn btn--success" onclick="saveAndNew()">💾 SAVE &amp; NEW</button>
+                <button class="btn btn--secondary" onclick="showPage('homePage')">🏠 BACK TO HOME</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- History Page -->
+    <div id="historyPage" class="page">
+        <div class="container">
+            <div class="page-header">
+                <button class="btn-back" onclick="showPage('homePage')">← Back</button>
+                <h2>Assessment History</h2>
+            </div>
+            
+            <div class="history-filters">
+                <input type="text" id="searchOperator" class="form-control" placeholder="Search by Operator ID or Name">
+                <select id="filterRisk" class="form-control">
+                    <option value="">All Risk Levels</option>
+                    <option value="Excellent">Excellent</option>
+                    <option value="Good">Good</option>
+                    <option value="Warning">Warning</option>
+                    <option value="Critical">Critical</option>
+                </select>
+                <button class="btn btn--secondary" onclick="filterHistory()">🔍 Filter</button>
+            </div>
+            
+            <div class="history-table-container">
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Operator ID</th>
+                            <th>Name</th>
+                            <th>Department</th>
+                            <th>Score</th>
+                            <th>Risk Level</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody">
+                        <tr>
+                            <td colspan="7" style="text-align:center;padding:20px;">No records found</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Page -->
+    <div id="settingsPage" class="page">
+        <div class="container">
+            <div class="page-header">
+                <button class="btn-back" onclick="showPage('homePage')">← Back</button>
+                <h2>Settings</h2>
+            </div>
+            
+            <div class="settings-section">
+                <h3>Camera Settings</h3>
+                <div class="form-group">
+                    <label class="form-label">Video Resolution</label>
+                    <select id="videoResolution" class="form-control">
+                        <option value="640x480">480p (640x480)</option>
+                        <option value="1280x720" selected>720p (1280x720)</option>
+                        <option value="1920x1080">1080p (1920x1080)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="mirrorVideo" checked>
+                        Mirror Video (for built-in camera)
+                    </label>
+                </div>
+            </div>
+            
+            <div class="settings-section">
+                <h3>Assessment Settings</h3>
+                <div class="form-group">
+                    <label class="form-label">Default Marker Size (cm)</label>
+                    <input type="number" id="defaultMarkerSize" class="form-control" value="30">
+                </div>
+                <div class="form-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="autoSave" checked>
+                        Auto-save to database
+                    </label>
+                </div>
+            </div>
+            
+            <div class="settings-section">
+                <h3>Database</h3>
+                <p>Records stored: <span id="recordCount">0</span></p>
+                <div class="btn-group">
+                    <button class="btn btn--secondary" onclick="exportAllData()">📊 EXPORT ALL DATA (CSV)</button>
+                    <button class="btn btn--danger" onclick="confirmClearCache()">🗑️ CLEAR CACHE</button>
+                </div>
+            </div>
+            
+            <div class="settings-section">
+                <h3>About</h3>
+                <p>Camera AI Ergonomi Assessment v1.0.0</p>
+                <p>Powered by TensorFlow.js &amp; MediaPipe</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
