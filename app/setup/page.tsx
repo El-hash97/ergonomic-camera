@@ -8,6 +8,7 @@ import { getWorkspaceConfig } from '@/lib/db/repository';
 export default function SetupPage() {
   const router = useRouter();
   const setOperator = useAssessmentStore((s) => s.setOperator);
+  const reset = useAssessmentStore((s) => s.reset);
   const [operatorId, setOperatorId] = useState('');
   const [operatorName, setOperatorName] = useState('');
   const [department, setDepartment] = useState('');
@@ -21,6 +22,7 @@ export default function SetupPage() {
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!operatorId || !operatorName) return;
+    reset();
     setOperator({ operatorId, operatorName, department, taskDesc });
     router.push(hasWorkspace ? '/assessment' : '/calibration');
   }

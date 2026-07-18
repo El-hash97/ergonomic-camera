@@ -12,19 +12,11 @@ export interface OperatorInfo {
 
 export type SessionStatus = 'idle' | 'running' | 'paused' | 'stopped';
 
-export interface ManualInputsState {
-  H3: number | null;
-  H9: number | null;
-  E1: boolean | null;
-  E2: 0 | 1 | 2 | null;
-}
-
 interface AssessmentState {
   operator: OperatorInfo | null;
   status: SessionStatus;
   phase: Phase;
   liveScores: Partial<Record<ParamCode, ParamScore>>;
-  manualInputs: ManualInputsState;
   startedAt: number | null;
   cameraError: string | null;
 
@@ -32,19 +24,15 @@ interface AssessmentState {
   setStatus: (status: SessionStatus) => void;
   setPhase: (phase: Phase) => void;
   updateLiveScore: (code: ParamCode, score: ParamScore) => void;
-  setManualInput: <K extends keyof ManualInputsState>(key: K, value: ManualInputsState[K]) => void;
   setCameraError: (error: string | null) => void;
   reset: () => void;
 }
-
-const initialManualInputs: ManualInputsState = { H3: null, H9: null, E1: null, E2: null };
 
 export const useAssessmentStore = create<AssessmentState>()((set) => ({
   operator: null,
   status: 'idle',
   phase: 'idle',
   liveScores: {},
-  manualInputs: initialManualInputs,
   startedAt: null,
   cameraError: null,
 
@@ -57,15 +45,12 @@ export const useAssessmentStore = create<AssessmentState>()((set) => ({
   setPhase: (phase) => set({ phase }),
   updateLiveScore: (code, score) =>
     set((state) => ({ liveScores: { ...state.liveScores, [code]: score } })),
-  setManualInput: (key, value) =>
-    set((state) => ({ manualInputs: { ...state.manualInputs, [key]: value } })),
   setCameraError: (error) => set({ cameraError: error }),
   reset: () =>
     set({
       status: 'idle',
       phase: 'idle',
       liveScores: {},
-      manualInputs: initialManualInputs,
       startedAt: null,
       cameraError: null,
     }),
