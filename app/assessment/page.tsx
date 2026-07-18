@@ -19,7 +19,6 @@ export default function AssessmentPage() {
   const cameraError = useAssessmentStore((s) => s.cameraError);
 
   const [manual, setManual] = useState<ManualParamValues>({ H3: 0, H9: 0, E1: false, E2: 0 });
-  const [savedId, setSavedId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!operator) {
@@ -44,23 +43,7 @@ export default function AssessmentPage() {
 
   async function handleStop() {
     const id = await pose.stop(manual);
-    setSavedId(id);
-  }
-
-  if (savedId !== null) {
-    return (
-      <main className="min-h-screen bg-slate-900 text-white p-6 flex flex-col items-center justify-center gap-4">
-        <h1 className="text-2xl font-bold">Asesmen Tersimpan</h1>
-        <p className="text-slate-300">ID asesmen: #{savedId}</p>
-        <p className="text-slate-400 text-sm max-w-md text-center">
-          Tampilan hasil lengkap (radar chart, rekomendasi) akan tersedia di halaman
-          riwayat pada rencana berikutnya. Data sudah tersimpan.
-        </p>
-        <button onClick={() => router.push('/setup')} className="px-6 py-3 bg-blue-600 rounded-lg">
-          Asesmen Baru
-        </button>
-      </main>
-    );
+    router.push(`/results?id=${id}`);
   }
 
   return (
