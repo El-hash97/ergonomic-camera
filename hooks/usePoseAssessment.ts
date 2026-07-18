@@ -8,6 +8,7 @@ import { ValueAggregator } from '../lib/ergonomics/aggregate';
 import { finalizeAssessment, type ManualParamValues } from '../lib/ergonomics/finalize';
 import { PARAM_CODES, type ParamCode } from '../lib/ergonomics/parameters';
 import { scoreParam } from '../lib/ergonomics/scoring';
+import { generateRecommendations } from '../lib/ergonomics/recommendations';
 import { saveAssessment } from '../lib/db/repository';
 import type { WorkspaceConfig } from '../lib/db/workspace-schema';
 import { useAssessmentStore } from '../store/assessment-store';
@@ -184,7 +185,7 @@ export function usePoseAssessment(workspace: WorkspaceConfig) {
         calibration: workspace.calibration,
         zones: workspace.zones,
         params,
-        recommendations: [],
+        recommendations: generateRecommendations(params),
       });
 
       store.setStatus('stopped');
