@@ -29,7 +29,9 @@ function ResultsContent() {
       setAssessment(null);
       return;
     }
-    getAssessment(Number(id)).then((a) => setAssessment(a ?? null));
+    getAssessment(Number(id))
+      .then((a) => setAssessment(a ?? null))
+      .catch(() => setAssessment(null));
   }, [id]);
 
   if (assessment === undefined) {
