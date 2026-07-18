@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { getAssessment } from '@/lib/db/repository';
 import type { StoredAssessment } from '@/lib/db/schema';
 import { PARAMETERS } from '@/lib/ergonomics/parameters';
+import { isUnverified } from '@/lib/ergonomics/thresholds';
 import { toRadarPoints } from '@/lib/ergonomics/radar-data';
 import { RadarChart } from '@/components/RadarChart';
 import { assessmentToCsv } from '@/lib/export/csv';
@@ -16,6 +17,7 @@ const RISK_STYLE: Record<string, { color: string; icon: string }> = {
   'Light Risk': { color: '#f59e0b', icon: '!' },
   'Medium Risk': { color: '#f97316', icon: '!!' },
   'High Risk': { color: '#ef4444', icon: '✕' },
+  Critical: { color: '#991b1b', icon: '☠' },
 };
 
 function ResultsContent() {
@@ -51,6 +53,7 @@ function ResultsContent() {
 
   const riskStyle = RISK_STYLE[assessment.riskLevel] ?? RISK_STYLE.Optimal;
   const radarPoints = toRadarPoints(assessment.params);
+  const verifiedCount = assessment.params.filter((p) => !isUnverified(p.code)).length;
 
   function handleDownloadPdf() {
     const blob = assessmentToPdf(assessment!);
@@ -86,13 +89,10 @@ function ResultsContent() {
         </div>
       </div>
 
-      {assessment.unverified && (
-        <div className="bg-amber-900/50 border border-amber-700 rounded-lg p-4 mb-6">
-          &#9888; <strong>Belum Tervalidasi</strong> — ambang batas &amp; rumus parameter belum
-          dikonfirmasi terhadap dokumen standar resmi. Gunakan sebagai indikasi awal,
-          bukan keputusan final.
-        </div>
-      )}
+      <p className="text-sm text-slate-400 mb-6">
+        {verifiedCount} dari {assessment.params.length} parameter tervalidasi terhadap standar MME
+        (lihat <code className="text-slate-300">docs/reference/mme-ergonomic-standard.xls</code>).
+      </p>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
         <div className="bg-slate-800 rounded-lg p-4">
@@ -120,7 +120,12 @@ function ResultsContent() {
               const style = RISK_STYLE[p.risk] ?? RISK_STYLE.Optimal;
               return (
                 <tr key={p.code} className="border-b border-slate-700/50">
-                  <td className="p-2 font-mono">{p.code}</td>
+                  <td className="p-2 font-mono">
+                    {p.code}
+                    {isUnverified(p.code) && (
+                      <span title="Belum tervalidasi terhadap standar MME" className="text-amber-500 ml-1">⚠</span>
+                    )}
+                  </td>
                   <td className="p-2">{PARAMETERS[p.code].name}</td>
                   <td className="p-2">{p.value}</td>
                   <td className="p-2">{PARAMETERS[p.code].unit}</td>

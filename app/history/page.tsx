@@ -6,7 +6,7 @@ import { getAllAssessments } from '@/lib/db/repository';
 import type { StoredAssessment } from '@/lib/db/schema';
 import type { RiskLevel } from '@/lib/ergonomics/scoring';
 
-const RISK_LEVELS: RiskLevel[] = ['Optimal', 'Light Risk', 'Medium Risk', 'High Risk'];
+const RISK_LEVELS: RiskLevel[] = ['Optimal', 'Light Risk', 'Medium Risk', 'High Risk', 'Critical'];
 
 export default function HistoryPage() {
   const [assessments, setAssessments] = useState<StoredAssessment[]>([]);
