@@ -181,7 +181,7 @@ backend/login/sinkronisasi, perbandingan antar-asesmen.
 | Risiko | Mitigasi |
 |---|---|
 | `workspaceConfig` desync dari kamera fisik (kamera digeser tanpa kalibrasi ulang) | Tombol "Kalibrasi Ulang" selalu terlihat; snapshot per-asesmen tetap akurat untuk histori meski konfigurasi aktif berubah setelahnya |
-| MoveNet lambat/gagal dimuat di jaringan pabrik yang lambat | Pesan spesifik + retry; model di-bundle via npm (Rencana 1), bukan CDN, jadi hanya perlu diunduh sekali per instalasi |
+| MoveNet lambat/gagal dimuat di jaringan pabrik yang lambat | Pesan spesifik + retry. **Koreksi pasca-implementasi:** npm (Rencana 1) hanya membundel *kode* `@tensorflow-models/pose-detection`, BUKAN bobot modelnya — `loadDetector()` (`lib/pose/detector.ts`) tetap mengambil bobot MoveNet dari CDN Google (`storage.googleapis.com`) saat pertama kali dipakai. Klaim awal "tidak perlu CDN" keliru; ditemukan saat review akhir Rencana 2. Jika pemakaian benar-benar offline di pabrik diperlukan, perlu `modelUrl` yang self-hosted — belum dikerjakan, dicatat sebagai risiko terbuka. |
 | Kode kamera tidak bisa di-TDD → bug lolos ke produksi | Verifikasi manual wajib lewat Browser preview sebagai bagian dari setiap task yang menyentuh `detector.ts`/`usePoseAssessment`/halaman kamera, bukan opsional |
 | `tsconfig.json` ter-tulis-ulang lagi (sudah 2×) | Guard `predev`/`prebuild` di task pertama rencana ini |
 
