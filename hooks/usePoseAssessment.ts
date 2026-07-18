@@ -265,7 +265,6 @@ export function usePoseAssessment(workspace: WorkspaceConfig) {
         totalScore,
         maxScore,
         riskLevel,
-        unverified: true,
         calibration: workspace.calibration,
         zones: workspace.zones,
         params,

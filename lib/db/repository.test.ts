@@ -9,7 +9,7 @@ function sample(operatorId: string): StoredAssessment {
   return {
     operatorId, operatorName: 'Budi', department: 'Assembly', taskDesc: '',
     timestamp: new Date().toISOString(), durationSeconds: 60,
-    totalScore: 4, maxScore: 39, riskLevel: 'Warning', unverified: true,
+    totalScore: 4, maxScore: 39, riskLevel: 'Warning',
     calibration: { pxPerCm: 10 }, zones: [], params: [], recommendations: [],
   };
 }

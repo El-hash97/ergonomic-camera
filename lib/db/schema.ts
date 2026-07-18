@@ -13,7 +13,6 @@ export interface StoredAssessment {
   totalScore: number;
   maxScore: number;
   riskLevel: string;
-  unverified: boolean;
   calibration: Calibration;
   zones: Zone[];
   params: ParamScore[];
