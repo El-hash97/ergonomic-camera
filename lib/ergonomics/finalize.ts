@@ -1,5 +1,5 @@
 import { PARAM_CODES, type ParamCode } from './parameters';
-import { scoreParam, maxPoints, riskLevelForPoints, type ParamScore, type RiskLevel } from './scoring';
+import { scoreParam, maxPoints, riskLevelForTotal, type ParamScore, type RiskLevel } from './scoring';
 import type { RunningStats } from './aggregate';
 
 export interface ManualParamValues {
@@ -18,8 +18,8 @@ export interface FinalizedAssessment {
 
 /**
  * Menggabungkan statistik agregasi parameter computed (nilai p95) dengan
- * nilai parameter manual menjadi skor akhir. Murni — tidak menyentuh kamera
- * atau database.
+ * nilai parameter manual menjadi skor akhir. Murni — tidak menyentuh
+ * kamera atau database.
  */
 export function finalizeAssessment(
   computedStats: Partial<Record<ParamCode, RunningStats>>,
@@ -39,10 +39,11 @@ export function finalizeAssessment(
   params.push(scoreParam('E2', manual.E2));
 
   const totalScore = params.reduce((sum, p) => sum + p.points, 0);
+  const maxScore = maxPoints();
   return {
     params,
     totalScore,
-    maxScore: maxPoints(),
-    riskLevel: riskLevelForPoints(totalScore),
+    maxScore,
+    riskLevel: riskLevelForTotal(totalScore, maxScore),
   };
 }

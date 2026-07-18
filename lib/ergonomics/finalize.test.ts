@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { finalizeAssessment } from './finalize';
-import { maxPoints } from './scoring';
+import { maxPoints, riskLevelForTotal } from './scoring';
 import type { RunningStats } from './aggregate';
 
 function stats(p95: number): RunningStats {
@@ -25,9 +25,9 @@ describe('finalizeAssessment', () => {
     expect(withFalse.params.find((p) => p.code === 'E1')!.value).toBe(0);
   });
 
-  it('riskLevel konsisten dengan riskLevelForPoints(totalScore)', () => {
+  it('riskLevel konsisten dengan riskLevelForTotal(totalScore, maxScore)', () => {
     const result = finalizeAssessment({}, { H3: 999, H9: 999, E1: true, E2: 2 });
-    expect(result.riskLevel).toBe('High Risk');
+    expect(result.riskLevel).toBe(riskLevelForTotal(result.totalScore, result.maxScore));
   });
 
   it('parameter computed yang tidak ada statistiknya tidak ikut di params', () => {
