@@ -32,10 +32,12 @@ export function scoreParam(code: ParamCode, value: number): ParamScore {
   };
 }
 
+/** Poin maksimum satu kode parameter (band tertinggi di THRESHOLDS). */
+export function maxPointsForCode(code: ParamCode): number {
+  const bands = THRESHOLDS[code].bands;
+  return Math.max(...bands.map((b) => b.points));
+}
+
 export function maxPoints(): number {
-  return PARAM_CODES.reduce((sum, code) => {
-    const bands = THRESHOLDS[code].bands;
-    const top = Math.max(...bands.map((b) => b.points));
-    return sum + top;
-  }, 0);
+  return PARAM_CODES.reduce((sum, code) => sum + maxPointsForCode(code), 0);
 }

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { scoreParam, maxPoints, riskLevelForPoints } from './scoring';
+import { scoreParam, maxPoints, maxPointsForCode, riskLevelForPoints } from './scoring';
+import { PARAM_CODES } from './parameters';
 
 describe('scoreParam', () => {
   it('memberi 0 poin untuk nilai di band pertama', () => {
@@ -38,5 +39,17 @@ describe('riskLevelForPoints', () => {
     expect(riskLevelForPoints(1)).toBe('Light Risk');
     expect(riskLevelForPoints(2)).toBe('Medium Risk');
     expect(riskLevelForPoints(3)).toBe('High Risk');
+  });
+});
+
+describe('maxPointsForCode', () => {
+  it('mengembalikan poin band tertinggi untuk satu kode', () => {
+    expect(maxPointsForCode('H2')).toBe(3);
+    expect(maxPointsForCode('B1')).toBe(2);
+  });
+
+  it('maxPoints() adalah jumlah maxPointsForCode semua kode', () => {
+    const sum = PARAM_CODES.reduce((s, c) => s + maxPointsForCode(c), 0);
+    expect(maxPoints()).toBe(sum);
   });
 });
