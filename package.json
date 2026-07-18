@@ -20,6 +20,8 @@
     "@tensorflow/tfjs-converter": "^4.22.0",
     "@tensorflow/tfjs-core": "^4.22.0",
     "dexie": "^4.0.11",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.8",
     "next": "^16.1.6",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
