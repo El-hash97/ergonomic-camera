@@ -12,12 +12,16 @@ describe('toRadarPoints', () => {
   });
 
   it('poin maksimum menghasilkan persentase 0', () => {
-    expect(toRadarPoints([score('H2', 3)])[0].percent).toBe(0);
+    // H1 kini skala 0-4 (bukan 0-3 seperti sebelum Rencana 4)
+    expect(toRadarPoints([score('H1', 4)])[0].percent).toBe(0);
   });
 
   it('menormalisasi per-kode, bukan skala seragam', () => {
-    const [b1, h2] = toRadarPoints([score('B1', 1), score('H2', 1)]);
-    expect(b1.percent).toBeCloseTo(50, 1);
-    expect(h2.percent).toBeCloseTo(66.67, 1);
+    // H8 tetap skala 0-3 (UNVERIFIED, tidak diperbarui Rencana 4),
+    // H1 kini skala 0-4 -- dua kode dengan max berbeda membuktikan
+    // normalisasi memang per-kode.
+    const [h8, h1] = toRadarPoints([score('H8', 1), score('H1', 1)]);
+    expect(h8.percent).toBeCloseTo(66.67, 1);
+    expect(h1.percent).toBeCloseTo(75, 1);
   });
 });
