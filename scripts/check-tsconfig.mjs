@@ -18,4 +18,16 @@ if (jsx !== 'preserve') {
   process.exit(1);
 }
 
+const include = config.include ?? [];
+if (include.includes('.next/dev/types/**/*.ts')) {
+  console.error(
+    '\n✖ tsconfig.json\'s "include" array contains ".next/dev/types/**/*.ts",\n' +
+      '  a stray entry `next dev` adds automatically. This is the same class of\n' +
+      '  auto-rewrite bug as the "jsx" check above, just a different symptom.\n\n' +
+      '  Perbaikan: git checkout -- tsconfig.json   (jika perubahan belum di-commit)\n' +
+      '             atau hapus baris itu secara manual lalu commit.\n',
+  );
+  process.exit(1);
+}
+
 console.log('✓ tsconfig.json OK (jsx: preserve)');
