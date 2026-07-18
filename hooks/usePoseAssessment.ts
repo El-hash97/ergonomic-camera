@@ -11,6 +11,7 @@ import { scoreParam } from '../lib/ergonomics/scoring';
 import { saveAssessment } from '../lib/db/repository';
 import type { WorkspaceConfig } from '../lib/db/workspace-schema';
 import { useAssessmentStore } from '../store/assessment-store';
+import { getSettings, resolutionDimensions } from '../lib/settings/settings-repo';
 
 const SKELETON_CONNECTIONS: [string, string][] = [
   ['left_shoulder', 'right_shoulder'],
@@ -22,14 +23,20 @@ const SKELETON_CONNECTIONS: [string, string][] = [
 ];
 
 /** Menggambar overlay skeleton, diskalakan ke resolusi video asli (bukan
- * ukuran CSS) — perbaikan temuan #7. CSS pada elemen canvas (lihat halaman
- * pemanggil) yang membuatnya tampil sejajar dengan video di layar. */
-function drawOverlay(canvas: HTMLCanvasElement, video: HTMLVideoElement, pose: Pose): void {
+ * ukuran CSS) — perbaikan temuan #7. Parameter `mirror` membalik gambar
+ * secara horizontal agar overlay tetap sejajar dengan feed video yang
+ * di-mirror (setting dari /settings, Rencana 3). */
+function drawOverlay(canvas: HTMLCanvasElement, video: HTMLVideoElement, pose: Pose, mirror: boolean): void {
   canvas.width = video.videoWidth;
   canvas.height = video.videoHeight;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  if (mirror) {
+    ctx.translate(canvas.width, 0);
+    ctx.scale(-1, 1);
+  }
 
   const byName = new Map(pose.keypoints.map((kp) => [kp.name, kp]));
   ctx.strokeStyle = '#2563eb';
@@ -52,6 +59,7 @@ function drawOverlay(canvas: HTMLCanvasElement, video: HTMLVideoElement, pose: P
       ctx.fill();
     }
   }
+  ctx.restore();
 }
 
 export function usePoseAssessment(workspace: WorkspaceConfig) {
@@ -73,8 +81,9 @@ export function usePoseAssessment(workspace: WorkspaceConfig) {
 
   const startCamera = useCallback(async () => {
     try {
+      const { width, height } = resolutionDimensions(getSettings().resolution);
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 1280 }, height: { ideal: 720 } },
+        video: { width: { ideal: width }, height: { ideal: height } },
       });
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -99,7 +108,9 @@ export function usePoseAssessment(workspace: WorkspaceConfig) {
       const detector = await loadDetector();
       const pose = await detectPose(detector, videoRef.current);
       if (pose) {
-        if (canvasRef.current) drawOverlay(canvasRef.current, videoRef.current, pose);
+        if (canvasRef.current) {
+          drawOverlay(canvasRef.current, videoRef.current, pose, getSettings().mirror);
+        }
         const { phase, values } = frameComputerRef.current.processFrame({
           pose,
           zones: workspace.zones,

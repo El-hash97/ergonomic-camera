@@ -4,6 +4,7 @@ import { useRef, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { calibrate, type Point } from '@/lib/workspace/calibration';
 import { saveWorkspaceConfig, getWorkspaceConfig } from '@/lib/db/repository';
+import { getSettings, resolutionDimensions } from '@/lib/settings/settings-repo';
 
 export default function CalibrationPage() {
   const router = useRouter();
@@ -16,8 +17,9 @@ export default function CalibrationPage() {
 
   const startCamera = useCallback(async () => {
     try {
+      const { width, height } = resolutionDimensions(getSettings().resolution);
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 1280 }, height: { ideal: 720 } },
+        video: { width: { ideal: width }, height: { ideal: height } },
       });
       if (videoRef.current) {
         videoRef.current.srcObject = stream;

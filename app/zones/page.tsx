@@ -4,6 +4,7 @@ import { useRef, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Zone, ZoneKind, Rect } from '@/lib/workspace/zones';
 import { saveWorkspaceConfig, getWorkspaceConfig } from '@/lib/db/repository';
+import { getSettings, resolutionDimensions } from '@/lib/settings/settings-repo';
 
 const ZONE_LABELS: Record<ZoneKind, string> = {
   part_bin: 'Benda Kerja',
@@ -29,8 +30,9 @@ export default function ZonesPage() {
 
   const startCamera = useCallback(async () => {
     try {
+      const { width, height } = resolutionDimensions(getSettings().resolution);
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 1280 }, height: { ideal: 720 } },
+        video: { width: { ideal: width }, height: { ideal: height } },
       });
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
