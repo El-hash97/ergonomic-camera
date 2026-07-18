@@ -186,6 +186,9 @@ export function usePoseAssessment(workspace: WorkspaceConfig) {
     () => () => {
       runningRef.current = false;
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      if (videoRef.current?.srcObject) {
+        (videoRef.current.srcObject as MediaStream).getTracks().forEach((t) => t.stop());
+      }
     },
     [],
   );
