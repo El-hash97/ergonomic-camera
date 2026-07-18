@@ -19,7 +19,7 @@ dari spec induk yang belum tersentuh sejak awal proyek.
 
 Empat keputusan diambil lewat brainstorming sebelum rencana ini ditulis:
 
-1. **`/results/[id]` adalah satu-satunya halaman hasil**, dipakai baik saat
+1. **`/results` (dengan `?id=` sebagai query param) adalah satu-satunya halaman hasil**, dipakai baik saat
    asesmen baru selesai (redirect langsung dari `/assessment`, menggantikan
    layar konfirmasi generik yang sekarang) maupun saat dibuka dari
    `/history`. Tidak ada halaman "detail asesmen" terpisah — satu sumber
@@ -52,10 +52,22 @@ lib/export/
 components/
   RadarChart.tsx              — SVG murni, 17 sumbu, tanpa dependensi baru
 app/
-  results/[id]/page.tsx        — halaman hasil tunggal (baru selesai ATAU dari riwayat)
+  results/page.tsx             — halaman hasil tunggal (baru selesai ATAU dari riwayat), id via ?id= query param
   history/page.tsx              — tabel semua asesmen + 4 filter
   settings/page.tsx              — mirror + resolusi kamera + peringatan kalibrasi ulang
 ```
+
+**Koreksi teknis (ditemukan saat menyusun rencana implementasi):** rute awalnya
+dirancang sebagai `/results/[id]` (dynamic route segment Next.js). Ini
+**tidak kompatibel** dengan `output: 'export'` (static export, keputusan
+arsitektur sejak Rencana 1) — static export mewajibkan
+`generateStaticParams()` mendaftarkan semua kemungkinan `id` saat build,
+padahal ID asesmen dibuat pengguna saat runtime (auto-increment, tak
+terbatas). Ini lolos di `npm run dev` (tidak menegakkan batasan static
+export) tapi gagal di `npm run build` — pola yang sama seperti insiden
+`@mediapipe/pose` di Rencana 2. Diperbaiki: `/results` jadi rute statis
+biasa, `id` dibaca lewat `useSearchParams()` (`?id=123`), bukan path
+segment.
 
 Modul yang dimodifikasi:
 - `app/assessment/page.tsx` — layar "Asesmen Tersimpan" generik dihapus;
@@ -68,9 +80,9 @@ Modul yang dimodifikasi:
   constraints juga memakai `resolution` dari settings, demi konsistensi
   dengan resolusi yang dipakai saat asesmen berjalan.
 
-## `/results/[id]` — satu halaman, dua jalur masuk
+## `/results` — satu halaman, dua jalur masuk
 
-Params `id` diambil dari URL, dipakai memanggil `getAssessment(id)`
+`id` dibaca dari query string (`useSearchParams().get('id')`), dipakai memanggil `getAssessment(id)`
 (`lib/db/repository.ts`, Rencana 1 — sudah ada, belum pernah dipakai UI).
 
 Isi halaman:
@@ -180,9 +192,9 @@ interface AppSettings {
 ### Termasuk
 
 `recommendations.ts`; `settings-repo.ts`; `csv.ts`; `pdf.ts`;
-`RadarChart.tsx`; halaman `/results/[id]`, `/history`, `/settings`;
+`RadarChart.tsx`; halaman `/results` (query param `?id=`), `/history`, `/settings`;
 modifikasi `app/assessment/page.tsx` (hapus layar konfirmasi generik,
-redirect ke `/results/[id]`); modifikasi `usePoseAssessment.ts` dan halaman
+redirect ke `/results?id=`); modifikasi `usePoseAssessment.ts` dan halaman
 kamera untuk memakai `mirror`/`resolution` dari settings; perbaikan temuan
 #9–#12; perbaikan bug normalisasi radar chart.
 
@@ -211,7 +223,7 @@ kamera untuk memakai `mirror`/`resolution` dari settings; perbaikan temuan
 
 1. `router.push('/results/${id}')` terjadi otomatis setelah `stop()` di
    `/assessment`, tanpa layar konfirmasi generik lagi.
-2. `/results/[id]` menampilkan data lengkap (header, badge, penanda belum
+2. `/results?id=` menampilkan data lengkap (header, badge, penanda belum
    tervalidasi, tabel 17 parameter, radar chart, rekomendasi) untuk id yang
    valid, baik diakses langsung maupun lewat `/history`.
 3. Radar chart menormalisasi tiap sumbu terhadap `maxPoints`-nya sendiri,
